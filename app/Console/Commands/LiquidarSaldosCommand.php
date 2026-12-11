@@ -52,7 +52,10 @@ class LiquidarSaldosCommand extends Command
 
         foreach ($saldos as $saldo) {
             if ($saldo->venta) {
-                $saldo->monto = $saldo->venta->saldo_monto ?? $saldo->venta->saldo;
+                // El consumo de saldo a favor vale lo usado en la venta (descuento_saldo), no su saldo_monto
+                $saldo->monto = $saldo->esConsumoSaldo()
+                    ? $saldo->venta->descuento_saldo
+                    : ($saldo->venta->saldo_monto ?? $saldo->venta->saldo);
                 $saldo->saveQuietly();
             }
             if ($saldo->es_deuda) {
@@ -60,6 +63,7 @@ class LiquidarSaldosCommand extends Command
             } else {
                 $saldoPendiente -= $saldo->monto; // Resta pago
             }
+            $saldoPendiente = round($saldoPendiente, 2);
 
             // Si la deuda se cubrió completamente, marcar como liquidado
             if ($saldoPendiente == 0) {

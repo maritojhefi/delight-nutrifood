@@ -176,7 +176,9 @@ class VentasIndex extends Component
                 break;
             case 'saldoSobranteCheck':
                 if ($this->saldoSobranteCheck == true) {
-                    $this->descuentoSaldo = min($this->subtotalConDescuento, abs((int) $this->cuenta->cliente->saldo));
+                    // saldo negativo = a favor del cliente; se usa el valor real con decimales
+                    $saldoAFavor = max(0, round(-(float) $this->cuenta->cliente->saldo, 2));
+                    $this->descuentoSaldo = max(0, min((float) $this->subtotalConDescuento, $saldoAFavor));
                     $this->maxDescuentoSaldo = $this->descuentoSaldo;
                     $this->reset('totalAcumuladoMetodos', 'metodosSeleccionados');
                     $this->actualizarLista($this->cuenta);
@@ -186,6 +188,9 @@ class VentasIndex extends Component
                 }
                 break;
             case 'descuentoSaldo':
+                if (!is_numeric($this->descuentoSaldo) || $this->descuentoSaldo < 0) {
+                    $this->descuentoSaldo = 0;
+                }
                 if ($this->descuentoSaldo > $this->maxDescuentoSaldo) {
                     $this->descuentoSaldo = $this->maxDescuentoSaldo;
                     $this->dispatchBrowserEvent('alert', [

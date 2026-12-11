@@ -53,7 +53,7 @@
                                         <td class="color-{{ $item->es_deuda ? 'red' : 'green' }}-dark">{{ $item->monto }}</td>
                                         @if ($item->es_deuda)
                                             <td>
-                                                <mark class="highlight ps-2 font-12 pe-2 bg-red-dark">DEUDA <strong>-</strong></mark> <i
+                                                <mark class="highlight ps-2 font-12 pe-2 bg-red-dark">{{ $item->esConsumoSaldo() ? 'USADO' : 'DEUDA' }} <strong>-</strong></mark> <i
                                                     class="fa fa-arrow-right rotate-135 color-red-dark"></i>
                                             </td>
                                         @else
@@ -106,7 +106,7 @@
                                     <td class="color-{{ $item->es_deuda ? 'red' : 'green' }}-dark">{{ $item->monto }}</td>
                                     @if ($item->es_deuda)
                                         <td>
-                                            <mark class="highlight ps-2 font-12 pe-2 bg-red-dark">DEUDA <strong>-</strong></mark> <i
+                                            <mark class="highlight ps-2 font-12 pe-2 bg-red-dark">{{ $item->esConsumoSaldo() ? 'USADO' : 'DEUDA' }} <strong>-</strong></mark> <i
                                                 class="fa fa-arrow-right rotate-135 color-red-dark"></i>
                                         </td>
                                     @else
@@ -209,10 +209,10 @@
                                         <p class="font-400 color-highlight">{{ $item->venta->total_pagado }} Bs</p>
                                     </div>
                                     <div class="col-5">
-                                        <p class="color-theme font-700">{{ $item->es_deuda ? 'Saldo a deuda' : 'Saldo a favor' }}</p>
+                                        <p class="color-theme font-700">{{ $item->esConsumoSaldo() ? 'Saldo a favor usado' : ($item->es_deuda ? 'Saldo a deuda' : 'Saldo a favor') }}</p>
                                     </div>
                                     <div class="col-7">
-                                        <p class="font-400 color-{{ $item->es_deuda ? 'red' : 'green' }}-dark"><strong>{{ $item->es_deuda ? '-' : '+' }}{{ $item->venta->saldo_monto }} Bs</strong></p>
+                                        <p class="font-400 color-{{ $item->es_deuda ? 'red' : 'green' }}-dark"><strong>{{ $item->es_deuda ? '-' : '+' }}{{ $item->monto }} Bs</strong></p>
                                     </div>
                                     <!-- FIN PRUEBA -->
                                     <!-- <div class="col-5">
@@ -416,7 +416,7 @@
                     <td class="color-${registro.es_deuda ? 'red' : 'green'}-dark">${registro.monto}</td>
                     ${registro.es_deuda ? 
                     `<td>
-                        <mark class="highlight ps-2 font-12 pe-2 bg-red-dark">DEUDA <strong>-</strong></mark> <i
+                        <mark class="highlight ps-2 font-12 pe-2 bg-red-dark">${registro.tipo === 'consumo_saldo' ? 'USADO' : 'DEUDA'} <strong>-</strong></mark> <i
                             class="fa fa-arrow-right rotate-135 color-red-dark"></i>
                     </td>`
                     :

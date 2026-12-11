@@ -79,12 +79,12 @@
                                         <div class="">
                                             @if ($saldo->anulado)
                                                 <del class="my-0 text-danger">
-                                                    {{ $saldo->es_deuda ? 'DEUDA POR COMPRA' : 'PAGO A FAVOR DEL CLIENTE' }}
+                                                    {{ $saldo->esConsumoSaldo() ? 'SALDO A FAVOR USADO' : ($saldo->es_deuda ? 'DEUDA POR COMPRA' : 'PAGO A FAVOR DEL CLIENTE') }}
                                                     <i
                                                         class="flaticon-{{ $saldo->es_deuda ? '001-arrow-down text-warning' : '003-arrow-up text-info' }} "></i></del><br>
                                             @else
                                                 <h6 class="my-0">
-                                                    {{ $saldo->es_deuda ? 'DEUDA POR COMPRA' : 'PAGO A FAVOR DEL CLIENTE' }}
+                                                    {{ $saldo->esConsumoSaldo() ? 'SALDO A FAVOR USADO' : ($saldo->es_deuda ? 'DEUDA POR COMPRA' : 'PAGO A FAVOR DEL CLIENTE') }}
                                                     <i
                                                         class="flaticon-{{ $saldo->es_deuda ? '001-arrow-down text-warning' : '003-arrow-up text-info' }}"></i>
                                                 </h6>

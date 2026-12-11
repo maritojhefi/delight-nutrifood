@@ -22,7 +22,9 @@ class SaldoObserver
         $saldos = Saldo::where('user_id', $userId)
             ->whereNull('liquidado')
             ->where('anulado', false)
-            ->orderBy('created_at', 'asc')->get();
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc') // desempate: registros creados en el mismo segundo
+            ->get();
 
         $saldoPendiente = 0;
 
@@ -34,13 +36,22 @@ class SaldoObserver
                 // Reduce el saldo pendiente con los pagos
                 $saldoPendiente -= $saldo->monto;
             }
+            // Redondeo a centavos: con floats (p. ej. 10.50 - 3.50 ...) el 0 exacto puede no darse
+            $saldoPendiente = round($saldoPendiente, 2);
 
             // Si la deuda fue cubierta completamente, marcamos el saldo como liquidado
             if ($saldoPendiente == 0) {
                 $saldo->liquidado = $saldo->created_at; // Marcamos el saldo como liquidado
+                $actual = $saldo;
                 DB::table('saldos')->where('liquidado', null)
                     ->where('user_id', $userId)
-                    ->where('created_at', '<', $saldo->created_at)
+                    ->where(function ($q) use ($actual) {
+                        $q->where('created_at', '<', $actual->created_at)
+                            ->orWhere(function ($q) use ($actual) {
+                                $q->where('created_at', $actual->created_at)
+                                    ->where('id', '<', $actual->id);
+                            });
+                    })
                     ->update(['liquidado' => $saldo->created_at]);
             }
 
