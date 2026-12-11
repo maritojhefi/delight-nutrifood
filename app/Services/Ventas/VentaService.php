@@ -74,8 +74,28 @@ class VentaService implements VentaServiceInterface
             DB::beginTransaction();
 
             try {
+                // Bloquear la venta y re-validar: evita doble cobro por doble envío
+                // (dos peticiones simultáneas pasarían la validación previa de "pagado").
+                $venta = Venta::whereKey($venta->id)->lockForUpdate()->first();
+                if (!$venta || $venta->pagado) {
+                    throw new VentaException('Esta venta ya se encuentra pagada!', 'warning');
+                }
+
+                $descuentoSaldo = round($descuentoSaldo, 2);
+                if ($descuentoSaldo < 0) {
+                    throw new VentaException('El descuento de saldo no puede ser negativo', 'warning');
+                }
+                if ($descuentoSaldo > 0) {
+                    $this->validarDescuentoSaldoCobro($venta, $descuentoSaldo, $totalAcumulado, $subtotalConDescuento);
+                }
+
                 // Calcular datos de la venta
                 $calculos = $this->calculadoraService->calcularVenta($venta, $descuentoSaldo);
+
+                // El saldo usado no puede superar el total de la venta
+                if ($descuentoSaldo > 0 && round($calculos->subtotalConDescuento, 2) < 0) {
+                    throw new VentaException('El saldo a favor usado supera el total de la venta', 'warning');
+                }
 
                 // Determinar saldo resultante
                 $saldoResultante = $this->calculadoraService->calcularSaldoResultante($totalAcumulado, $subtotalConDescuento);
@@ -110,9 +130,23 @@ class VentaService implements VentaServiceInterface
                     ->increment('acumulado', $totalAcumulado);
                 event(new ActualizarDatosCajaEvent($cajaActiva->id, 'Se cobró una venta de ' . $totalAcumulado . ' Bs', 'success'));
 
+                // Consumir el saldo a favor usado como descuento (resta del saldo del cliente)
+                if ($descuentoSaldo > 0) {
+                    $respuestaSaldo = $this->saldoService->crearSaldoConsumo(
+                        $venta->cliente_id,
+                        $historialVenta->id,
+                        $cajaActiva->id,
+                        $descuentoSaldo,
+                        auth()->user()->id
+                    );
+                    if (!$respuestaSaldo->success) {
+                        throw new \Exception($respuestaSaldo->message);
+                    }
+                }
+
                 // Crear saldo si es necesario
                 if ($saldoResultante['montoSaldo'] > 0) {
-                    $this->saldoService->crearSaldoCobranza(
+                    $respuestaSaldo = $this->saldoService->crearSaldoCobranza(
                         $venta->cliente_id,
                         $historialVenta->id,
                         $cajaActiva->id,
@@ -120,6 +154,9 @@ class VentaService implements VentaServiceInterface
                         $saldoResultante['saldoAFavorCliente'],
                         auth()->user()->id
                     );
+                    if (!$respuestaSaldo->success) {
+                        throw new \Exception($respuestaSaldo->message);
+                    }
                 }
 
                 // Guardar métodos de pago
@@ -164,6 +201,33 @@ class VentaService implements VentaServiceInterface
             return VentaResponse::error($e->getMessage(), [], null);
         } catch (\Exception $e) {
             return VentaResponse::error('Error al cobrar venta: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Valida el saldo a favor usado como descuento. Debe llamarse dentro de la transacción:
+     * bloquea al cliente para que dos cobros simultáneos no usen el mismo saldo.
+     */
+    private function validarDescuentoSaldoCobro(Venta $venta, float $descuentoSaldo, float $totalAcumulado, float $subtotalConDescuento): void
+    {
+        if (!$venta->cliente_id) {
+            throw new VentaException('La venta no tiene cliente para usar saldo a favor', 'warning');
+        }
+
+        $cliente = User::whereKey($venta->cliente_id)->lockForUpdate()->first();
+
+        // users.saldo negativo = saldo a favor; positivo = deuda (no se puede usar como descuento)
+        $saldoAFavor = $cliente ? round(-(float) $cliente->saldo, 2) : 0;
+        if ($saldoAFavor <= 0) {
+            throw new VentaException('El cliente no tiene saldo a favor disponible', 'warning');
+        }
+        if ($descuentoSaldo > $saldoAFavor) {
+            throw new VentaException('El máximo de saldo a favor que puede usar es de ' . $saldoAFavor . ' Bs', 'warning');
+        }
+
+        // Igual que en el POS: al usar saldo a favor el pago debe ser exacto (un solo saldo por venta)
+        if (round($totalAcumulado, 2) != round($subtotalConDescuento, 2)) {
+            throw new VentaException('Al usar saldo a favor, los métodos de pago deben cubrir exactamente el total', 'warning');
         }
     }
 

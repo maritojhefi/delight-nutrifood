@@ -9,6 +9,12 @@ class Saldo extends Model
 {
     use HasFactory;
 
+    /**
+     * Registro que consume saldo a favor del cliente al usarlo como descuento en una venta.
+     * Se guarda como es_deuda = true (resta del saldo a favor) y ligado a la venta.
+     */
+    const TIPO_CONSUMO_SALDO = 'consumo_saldo';
+
     protected $fillable = [
         'historial_venta_id',
         'user_id',
@@ -35,6 +41,10 @@ class Saldo extends Model
     //     $monto = abs($value);
     //     return $monto == floor($monto) ? number_format($monto, 0) : number_format($monto, 2);
     // }
+    public function esConsumoSaldo(): bool
+    {
+        return $this->tipo === self::TIPO_CONSUMO_SALDO;
+    }
     public function usuario()
     {
         return $this->belongsTo(User::class, 'user_id');

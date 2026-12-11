@@ -45,16 +45,26 @@ class CalculadoraVentaService implements CalculadoraVentaServiceInterface
 
     public function calcularMaximoDescuentoSaldo(Venta $venta): float
     {
-        if (!$venta->cliente || !$venta->cliente->saldo) {
+        if (!$venta->cliente) {
+            return 0;
+        }
+
+        // users.saldo negativo = saldo a favor; positivo = deuda (no se puede usar como descuento)
+        $saldoAFavor = round(-(float) $venta->cliente->saldo, 2);
+        if ($saldoAFavor <= 0) {
             return 0;
         }
 
         $calculos = $this->calcularVenta($venta);
-        return min($calculos->subtotalConDescuento, abs((int) $venta->cliente->saldo));
+        return max(0, min($calculos->subtotalConDescuento, $saldoAFavor));
     }
 
     public function calcularSaldoResultante(float $totalAcumulado, float $subtotalConDescuento): array
     {
+        // Redondeo a centavos: evita saldos residuales por imprecisión de floats
+        $totalAcumulado = round($totalAcumulado, 2);
+        $subtotalConDescuento = round($subtotalConDescuento, 2);
+
         if ($totalAcumulado === $subtotalConDescuento) {
             return [
                 'saldoAFavorCliente' => null,

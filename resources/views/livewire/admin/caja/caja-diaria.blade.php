@@ -495,7 +495,7 @@
                                             <td>{{ Str::limit($item->usuario->name, 25) }}</td>
                                             <td>{{ $item->monto }} Bs</td>
                                             <td class="{{ $item->es_deuda ? 'text-danger' : 'text-success' }}">
-                                                {{ $item->es_deuda ? 'DEUDA' : 'A FAVOR DE CLIENTE' }}</td>
+                                                {{ $item->esConsumoSaldo() ? 'SALDO A FAVOR USADO' : ($item->es_deuda ? 'DEUDA' : 'A FAVOR DE CLIENTE') }}</td>
                                             <td>{{ Str::limit($item->atendidoPor->name, 25) }}</td>
                                             <td>{{ Str::limit($item->tipo, 25) }}</td>
                                             <td>{{ Str::limit($item->detalle, 30) }}</td>

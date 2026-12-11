@@ -24,6 +24,11 @@ interface SaldoServiceInterface
     public function crearSaldoCobranza(int $clienteId, int $historialVentaId, int $cajaId, float $monto, bool $aFavorCliente, int $atendidoPor): VentaResponse;
 
     /**
+     * Registra el consumo del saldo a favor usado como descuento en una venta
+     */
+    public function crearSaldoConsumo(int $clienteId, int $historialVentaId, int $cajaId, float $monto, int $atendidoPor): VentaResponse;
+
+    /**
      * Calcula el descuento máximo permitido por saldo del cliente
      */
     public function calcularMaximoDescuentoSaldo(Venta $venta): float;
